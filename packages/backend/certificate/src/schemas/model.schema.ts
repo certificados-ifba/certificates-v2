@@ -11,15 +11,15 @@ export const ModelSchema = new mongoose.Schema(
   {
     event: {
       type: mongoose.Schema.Types.ObjectId,
-      required: [true, 'TipoCertificado can not be empty']
+      required: [true, 'A certificação é obrigatória']
     },
     name: {
       type: String,
-      required: [true, 'Name can not be empty']
+      required: [true, 'O nome do modelo é obrigatório']
     },
     pages: {
       type: [PageSchema],
-      required: [true, 'Pages can not be empty']
+      required: [true, 'O modelo precisa ter ao menos uma página']
     },
     criterions: {
       type: [CriterionSchema],

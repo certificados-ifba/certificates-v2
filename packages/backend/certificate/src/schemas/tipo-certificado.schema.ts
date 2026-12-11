@@ -11,32 +11,32 @@ export const TipoCertificadoSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: [true, 'User can not be empty']
+      required: [true, 'O usuário é obrigatório']
     },
     name: {
       type: String,
-      required: [true, 'Name can not be empty']
+      required: [true, 'O nome é obrigatório']
     },
     local: {
       type: String,
-      required: [true, 'Local can not be empty']
+      required: [true, 'O local é obrigatório']
     },
     initials: String,
     year: {
       type: String,
-      required: [true, 'Year can not be empty']
+      required: [true, 'O ano é obrigatório']
     },
     edition: {
       type: String,
-      required: [true, 'Edition can not be empty']
+      required: [true, 'A edição é obrigatória']
     },
     start_date: {
       type: Date,
-      required: [true, 'Start date can not be empty']
+      required: [true, 'A data de início é obrigatória']
     },
     end_date: {
       type: Date,
-      required: [true, 'End date can not be empty']
+      required: [true, 'A data de término é obrigatória']
     },
     status: {
       type: String,

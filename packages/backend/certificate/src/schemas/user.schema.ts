@@ -32,7 +32,7 @@ export const UserSchema = new mongoose.Schema(
       type: String,
       uppercase: true,
       trim: true,
-      required: [true, 'Name can not be empty']
+      required: [true, 'O nome é obrigatório']
     },
     email: {
       type: String,
@@ -50,7 +50,7 @@ export const UserSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ['ADMIN', 'COORDINATOR', 'PARTICIPANT'],
-      required: [true, 'Role can not be empty']
+      required: [true, 'O perfil é obrigatório']
     },
     is_confirmed: {
       type: Boolean
@@ -61,8 +61,8 @@ export const UserSchema = new mongoose.Schema(
     personal_data: {
       cpf: {
         type: String,
-        minlength: [11, 'CPF must be 11 characters'],
-        maxlength: [11, 'CPF must be 11 characters']
+        minlength: [11, 'O CPF deve ter 11 dígitos'],
+        maxlength: [11, 'O CPF deve ter 11 dígitos']
       },
       dob: {
         type: Date

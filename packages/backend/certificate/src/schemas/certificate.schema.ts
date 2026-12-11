@@ -12,22 +12,22 @@ export const CertificateSchema = new mongoose.Schema(
     activity: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Activity',
-      required: [true, 'Activity can not be empty']
+      required: [true, 'A atividade é obrigatória']
     },
     function: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Generic',
-      required: [true, 'Function can not be empty']
+      required: [true, 'A função é obrigatória']
     },
     participant: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: [true, 'Participant can not be empty']
+      required: [true, 'O participante é obrigatório']
     },
     event: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'TipoCertificado',
-      required: [true, 'TipoCertificado can not be empty']
+      required: [true, 'A certificação é obrigatória']
     },
     key: {
       type: String,
@@ -35,15 +35,15 @@ export const CertificateSchema = new mongoose.Schema(
     },
     workload: {
       type: Number,
-      required: [true, 'Workload can not be empty']
+      required: [true, 'A carga horária é obrigatória']
     },
     start_date: {
       type: Date,
-      required: [true, 'Start date can not be empty']
+      required: [true, 'A data de início é obrigatória']
     },
     end_date: {
       type: Date,
-      required: [true, 'End date can not be empty']
+      required: [true, 'A data de término é obrigatória']
     },
     authorship_order: {
       type: String
