@@ -20,7 +20,7 @@ export const CriterionSchema = new Schema({
 CriterionSchema.pre('validate', function (next) {
   const criterion = this as any
   if (!criterion.activity && !(criterion.function && criterion.type_activity)) {
-    criterion.invalidate('activity', 'Activity can not be empty')
+    criterion.invalidate('activity', 'Selecione a atividade do critério')
   }
   next()
 })

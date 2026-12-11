@@ -5,18 +5,18 @@ import { LayoutSchema } from './layout.schema'
 export const PageSchema = new Schema({
   type: {
     type: String,
-    required: [true, 'Type can not be empty']
+    required: [true, 'O tipo da página (frente ou verso) é obrigatório']
   },
   text: {
     type: String,
-    required: [true, 'Text can not be empty']
+    required: [true, 'O texto da página é obrigatório']
   },
   image: {
     type: String,
-    required: [true, 'Image can not be empty']
+    required: [true, 'A imagem de fundo da página é obrigatória']
   },
   layout: {
     type: LayoutSchema,
-    required: [true, 'Layout can not be empty']
+    required: [true, 'O layout da página é obrigatório']
   }
 })

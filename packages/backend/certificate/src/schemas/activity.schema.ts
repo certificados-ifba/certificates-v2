@@ -10,28 +10,28 @@ export const ActivitySchema = new mongoose.Schema(
   {
     event: {
       type: mongoose.Schema.Types.ObjectId,
-      required: [true, 'TipoCertificado can not be empty']
+      required: [true, 'A certificação é obrigatória']
     },
     type: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Generic',
-      required: [true, 'Type can not be empty']
+      required: [true, 'O tipo é obrigatório']
     },
     name: {
       type: String,
-      required: [true, 'Name can not be empty']
+      required: [true, 'O nome é obrigatório']
     },
     workload: {
       type: Number,
-      required: [true, 'Workload can not be empty']
+      required: [true, 'A carga horária é obrigatória']
     },
     start_date: {
       type: Date,
-      required: [true, 'Start date can not be empty']
+      required: [true, 'A data de início é obrigatória']
     },
     end_date: {
       type: Date,
-      required: [true, 'End date can not be empty']
+      required: [true, 'A data de término é obrigatória']
     }
   },
   {

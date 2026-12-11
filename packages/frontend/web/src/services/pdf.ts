@@ -71,26 +71,37 @@ export async function generateCertificatePdf(
         paddingStyle = `padding:${layout.padding}%;`
       }
     }
-    let validationStyle = `
-      position: absolute;
-      font-size: small;
-      white-space: nowrap;
-      z-index: 2;
-    `
-    if (orientation === 'horizontal') {
-      validationStyle += `
-        ${verticalPosition}: 0;
-        left: calc(50% + ${horizontalPadding}%);
-        transform: translateX(-50%);
-      `
-    } else {
-      validationStyle += `
-        writing-mode: vertical-rl;
-        top: calc(50% + ${verticalPadding}%);
-        transform: translateY(-50%);
-        ${horizontalPosition}: 0;
-      `
-    }
+    // O html2canvas não suporta writing-mode; por isso o código vertical é
+    // desenhado na horizontal e girado 90° com transform, que ele suporta.
+    // A caixa externa (2em de largura, altura zero) fica colada à borda
+    // escolhida, na altura definida no layout; o texto gira em torno do centro.
+    const validationHtml = !validationCode
+      ? ''
+      : orientation === 'horizontal'
+      ? `<div style="
+          position:absolute;
+          font-size:small;
+          white-space:nowrap;
+          z-index:2;
+          ${verticalPosition}:0;
+          left:calc(50% + ${horizontalPadding}%);
+          transform:translateX(-50%);
+        ">Código: <strong>${validationCode}</strong></div>`
+      : `<div style="
+          position:absolute;
+          z-index:2;
+          top:calc(50% + ${verticalPadding}%);
+          ${horizontalPosition === 'left' ? 'left' : 'right'}:0;
+          width:2em;
+          height:0;
+          font-size:small;
+        "><div style="
+          position:absolute;
+          left:50%;
+          top:0;
+          white-space:nowrap;
+          transform:translate(-50%, -50%) rotate(90deg);
+        ">Código: <strong>${validationCode}</strong></div></div>`
 
     const container = document.createElement('div')
     Object.assign(container.style, {
@@ -145,11 +156,7 @@ export async function generateCertificatePdf(
           </div>`
           }
         </div>
-        ${
-          validationCode
-            ? `<div style="${validationStyle}">Código: <strong>${validationCode}</strong></div>`
-            : ''
-        }
+        ${validationHtml}
       </div>
     `
 

@@ -1,5 +1,11 @@
 import { api, storageUrl } from './api'
+import { substituteCertificateTags } from './certificateTags'
 import { buildCertificatePdf, PdfPage } from './pdf'
+
+export interface CertificateParticipant {
+  name: string
+  cpf?: string
+}
 
 export interface RawCertificate {
   id: string
@@ -22,7 +28,13 @@ export interface RawCertificate {
     initials?: string
     edition?: string
     year?: string
+    local?: string
     start_date?: string
+    end_date?: string
+    /** Nome do tipo de certificação (ex.: congresso) */
+    type?: string
+    /** Ícone do tipo de certificação, anexado pelo gateway */
+    type_icon?: string
   }
 }
 
@@ -33,52 +45,30 @@ interface ModelPage {
   layout?: PdfPage['layout']
 }
 
-const formatDateRange = (startDate: string, endDate: string) => {
-  const options: Intl.DateTimeFormatOptions = {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }
-  const start = new Date(startDate).toLocaleDateString('pt-BR', options)
-  const end = new Date(endDate).toLocaleDateString('pt-BR', options)
-  return `${start} a ${end}`
-}
-
 const substitute = (
   html: string,
   certificate: RawCertificate,
-  participantName: string
-) => {
-  if (!html) return ''
-  const tipoAtividade = certificate.activity?.type?.name || ''
-  const funcao = certificate.function?.name || ''
-
-  return html
-    .replace(/\[participante_nome\]/g, participantName || '')
-    .replace(/\[evento_nome\]/g, certificate.event?.name || '')
-    .replace(/\[evento_sigla\]/g, certificate.event?.initials || '')
-    .replace(/\[evento_edicao\]/g, certificate.event?.edition || '')
-    .replace(
-      /\[participacao_periodo\]/g,
-      formatDateRange(certificate.start_date, certificate.end_date)
-    )
-    .replace(
-      /\[participacao_carga_horaria\]/g,
-      `${certificate.workload || ''} horas`
-    )
-    .replace(
-      /\[participacao_ordem_autoria\]/g,
-      certificate.authorship_order || ''
-    )
-    .replace(
-      /\[participacao_texto_adicional\]/g,
-      certificate.additional_field || ''
-    )
-    .replace(/\[tipo_atividade\]/g, tipoAtividade)
-    .replace(/\[tipo_funcao\]/g, funcao)
-    .replace(/\[criterioVisualizado\]/g, funcao)
-}
+  participant: CertificateParticipant
+) =>
+  substituteCertificateTags(html, {
+    participantName: participant.name,
+    participantCpf: participant.cpf,
+    eventName: certificate.event?.name,
+    eventInitials: certificate.event?.initials,
+    eventEdition: certificate.event?.edition,
+    eventLocal: certificate.event?.local,
+    eventYear: certificate.event?.year,
+    eventStartDate: certificate.event?.start_date,
+    eventEndDate: certificate.event?.end_date,
+    activityName: certificate.activity?.name,
+    activityTypeName: certificate.activity?.type?.name,
+    functionName: certificate.function?.name,
+    workload: certificate.workload,
+    startDate: certificate.start_date,
+    endDate: certificate.end_date,
+    authorshipOrder: certificate.authorship_order,
+    additionalField: certificate.additional_field
+  })
 
 const sanitize = (value: string) =>
   (value || 'certificado')
@@ -130,7 +120,7 @@ const getModelPages = (
 
 export async function buildCertificate(
   certificate: RawCertificate,
-  participantName: string,
+  participant: CertificateParticipant,
   token: string,
   modelCache?: ModelCache
 ): Promise<Blob> {
@@ -138,7 +128,7 @@ export async function buildCertificate(
 
   const pages: PdfPage[] = modelPages.map(page => ({
     backgroundImageUrl: page.image ? storageUrl(page.image) : undefined,
-    contentHtml: substitute(page.text, certificate, participantName),
+    contentHtml: substitute(page.text, certificate, participant),
     // Igual ao download do admin: código de validação em todas as páginas
     validationCode: certificate.key,
     layout: page.layout
@@ -160,16 +150,16 @@ export function saveBlob(blob: Blob, filename: string): void {
 
 export async function downloadCertificate(
   certificate: RawCertificate,
-  participantName: string,
+  participant: CertificateParticipant,
   token: string
 ): Promise<void> {
-  const blob = await buildCertificate(certificate, participantName, token)
+  const blob = await buildCertificate(certificate, participant, token)
   saveBlob(blob, `${certificateFilename(certificate)}.pdf`)
 }
 
 export async function downloadCertificatesZip(
   certificates: RawCertificate[],
-  participantName: string,
+  participant: CertificateParticipant,
   token: string,
   zipName: string,
   onProgress?: (done: number, total: number) => void
@@ -195,7 +185,7 @@ export async function downloadCertificatesZip(
     try {
       const blob = await buildCertificate(
         certificate,
-        participantName,
+        participant,
         token,
         modelCache
       )

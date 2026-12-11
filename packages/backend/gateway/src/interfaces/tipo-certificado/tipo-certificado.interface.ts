@@ -3,6 +3,7 @@ import { IUser } from '../user/user.interface'
 export interface ITipoCertificado {
   id?: string
   type: string
+  type_icon?: string
   name: string
   local: string
   initials: string

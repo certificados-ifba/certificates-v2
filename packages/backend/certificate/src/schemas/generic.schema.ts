@@ -10,13 +10,13 @@ export const GenericSchema = new mongoose.Schema(
       type: String,
       lowercase: true,
       trim: true,
-      required: [true, 'Type can not be empty']
+      required: [true, 'O tipo é obrigatório']
     },
     name: {
       type: String,
       lowercase: true,
       trim: true,
-      required: [true, 'Name can not be empty']
+      required: [true, 'O nome é obrigatório']
     }
   },
   {

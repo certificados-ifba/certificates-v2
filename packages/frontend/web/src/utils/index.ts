@@ -1,4 +1,5 @@
 export * from './capitalize'
+export * from './certificateTags'
 export * from './certificateModels'
 export * from './debounce'
 export * from './formatters'

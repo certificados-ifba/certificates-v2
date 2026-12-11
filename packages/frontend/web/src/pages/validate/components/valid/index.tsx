@@ -24,6 +24,10 @@ import {
   InfoContainer
 } from './styles'
 
+// Mesmo fuso (UTC) usado na geração do PDF, para que as datas coincidam
+const formatDate = (date: string | Date): string =>
+  new Date(date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+
 export const Valid: React.FC = () => {
   const router = useRouter()
   const { certificate, setCertificate } = useValidate()
@@ -74,8 +78,8 @@ export const Valid: React.FC = () => {
                 </Alert>
                 <Alert marginBottom="md" icon={FiCalendar}>
                   <b>
-                    De {new Date(certificate.start_date).toLocaleDateString()}{' '}
-                    até {new Date(certificate.start_date).toLocaleDateString()}
+                    De {formatDate(certificate.start_date)} até{' '}
+                    {formatDate(certificate.end_date)}
                   </b>
                 </Alert>
                 <Alert marginBottom="sm" size="sm">
