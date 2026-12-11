@@ -295,6 +295,10 @@ export const EventCardMeta = styled.div`
   margin-bottom: 12px;
 `
 
+export const EventCardMetaSeparator = styled.span`
+  color: #b4b2a9;
+`
+
 export const EventCardFooter = styled.div`
   display: flex;
   align-items: center;
@@ -377,6 +381,11 @@ export const PopupSub = styled.p`
   font-size: 13px;
   color: #5f5e5a;
   margin-top: 4px;
+
+  svg {
+    vertical-align: -2px;
+    margin-right: 4px;
+  }
 `
 
 export const CloseButton = styled.button`

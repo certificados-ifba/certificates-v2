@@ -19,6 +19,7 @@ import { ListCertificateResponseDto } from '../interfaces/certificate/dto/list-c
 import { ListCertificateDto } from '../interfaces/certificate/dto/list-certificate.dto'
 import { IServiceCertificateParticipantModelResponse } from '../interfaces/certificate/service-certificate-participant-model-response.interface'
 import { IServiceCertificateListResponse } from '../interfaces/certificate/service-certificate-list-response.interface'
+import { IServiceCertificationTypeListResponse } from '../interfaces/certification-type/service-certification-type-responses.interface'
 import { IAuthorizedRequest } from '../interfaces/common/authorized-request.interface'
 import { GetUserByTokenResponseDto } from '../interfaces/user/dto/get-user-by-token-response.dto'
 import { IServiceUserGetByIdResponse } from '../interfaces/user/service-user-get-by-id-response.interface'
@@ -31,8 +32,36 @@ export class InfosController {
     @Inject('CERTIFICATE_SERVICE')
     private readonly certificateServiceClient: ClientProxy,
     @Inject('USER_SERVICE')
-    private readonly userServiceClient: ClientProxy
+    private readonly userServiceClient: ClientProxy,
+    @Inject('GENERIC_SERVICE')
+    private readonly genericServiceClient: ClientProxy
   ) {}
+
+  /**
+   * Mapa nome do tipo de certificação -> ícone. O participante não tem a
+   * permissão de listar os tipos, então o ícone vai junto com o certificado.
+   * Se a consulta falhar, a listagem segue sem ícones.
+   */
+  private async getCertificationTypeIcons(): Promise<Map<string, string>> {
+    try {
+      const response: IServiceCertificationTypeListResponse = await this.genericServiceClient
+        .send('certification_type_list', {
+          page: 1,
+          perPage: 1000,
+          sortBy: 'name',
+          orderBy: 'ASC'
+        })
+        .toPromise()
+
+      return new Map(
+        (response?.data?.certificationTypes || [])
+          .filter(type => type.icon)
+          .map(type => [type.name.toLowerCase(), type.icon])
+      )
+    } catch {
+      return new Map()
+    }
+  }
 
   @Get()
   @Authorization(true)
@@ -88,6 +117,17 @@ export class InfosController {
 
     res.header('x-total-count', String(certificatesResponse?.data.totalCount))
     res.header('x-total-page', String(certificatesResponse?.data.totalPages))
+
+    const certificates = certificatesResponse?.data?.certificates || []
+    if (certificates.some(certificate => certificate.event?.type)) {
+      const icons = await this.getCertificationTypeIcons()
+      certificates.forEach(certificate => {
+        const type = certificate.event?.type
+        if (type && icons.has(type.toLowerCase())) {
+          certificate.event.type_icon = icons.get(type.toLowerCase())
+        }
+      })
+    }
 
     return {
       message: certificatesResponse.message,

@@ -31,6 +31,10 @@ export interface RawCertificate {
     local?: string
     start_date?: string
     end_date?: string
+    /** Nome do tipo de certificação (ex.: congresso) */
+    type?: string
+    /** Ícone do tipo de certificação, anexado pelo gateway */
+    type_icon?: string
   }
 }
 

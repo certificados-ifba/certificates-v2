@@ -15,6 +15,7 @@ import {
   isUnauthorized,
   RawCertificate
 } from '../../services/certificate'
+import { getCertificationTypeIcon } from '../../services/certificationTypeIcon'
 import { capitalize, capitalizeFirst } from '../../services/format'
 import {
   BusyButtons,
@@ -32,6 +33,7 @@ import {
   EventCard,
   EventCardFooter,
   EventCardMeta,
+  EventCardMetaSeparator,
   EventCardTop,
   EventName,
   EventTypeBadge,
@@ -85,6 +87,9 @@ interface EventGroup {
   id: string
   name: string
   type: string
+  /** Tipo de certificação do evento (ex.: congresso) e o ícone cadastrado */
+  certificationType: string
+  certificationTypeIcon?: string
   date: string
   year: string
   certificates: CertificateItem[]
@@ -168,6 +173,10 @@ function groupByYearAndEvent(certs: RawCertificate[]): YearGroup[] {
         id: eventId,
         name: cert.event?.name || 'Evento',
         type,
+        certificationType: cert.event?.type
+          ? capitalizeFirst(cert.event.type)
+          : '',
+        certificationTypeIcon: cert.event?.type_icon,
         date: capitalizeFirst(formatEventDate(cert.event?.start_date, year)),
         year,
         certificates: []
@@ -226,6 +235,11 @@ function applyFilters(
         .filter(ev => ev.certificates.length > 0)
     }))
     .filter(g => g.events.length > 0)
+}
+
+const CertificationTypeIcon = ({ icon }: { icon?: string }) => {
+  const Icon = getCertificationTypeIcon(icon)
+  return <Icon size={13} />
 }
 
 const CheckIcon = () => (
@@ -618,6 +632,17 @@ export const Certificates: React.FC<Props> = ({
                             </EventCardTop>
 
                             <EventCardMeta>
+                              {event.certificationType && (
+                                <>
+                                  <CertificationTypeIcon
+                                    icon={event.certificationTypeIcon}
+                                  />
+                                  {event.certificationType}
+                                  <EventCardMetaSeparator>
+                                    ·
+                                  </EventCardMetaSeparator>
+                                </>
+                              )}
                               <FiCalendar size={12} />
                               {event.date}
                             </EventCardMeta>
@@ -662,6 +687,14 @@ export const Certificates: React.FC<Props> = ({
                 <div>
                   <PopupTitle>{selectedEvent.name}</PopupTitle>
                   <PopupSub>
+                    {selectedEvent.certificationType && (
+                      <>
+                        <CertificationTypeIcon
+                          icon={selectedEvent.certificationTypeIcon}
+                        />
+                        {selectedEvent.certificationType} ·{' '}
+                      </>
+                    )}
                     {selectedEvent.type} · {selectedEvent.date}
                   </PopupSub>
                 </div>
