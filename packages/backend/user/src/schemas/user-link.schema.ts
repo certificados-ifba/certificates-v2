@@ -19,7 +19,7 @@ export const UserLinkSchema = new mongoose.Schema(
     },
     link: {
       type: String,
-      default: securePassword()
+      default: () => securePassword()
     },
     expired: {
       type: Number,
