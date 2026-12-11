@@ -14,7 +14,12 @@ import { useAdvancedFilters } from '@hooks'
 import { useToast } from '@providers'
 import { api, usePaginatedRequest } from '@services'
 import { generateCertificatePdf } from '@services/pdf'
-import { capitalize, findModelForCertificate, maskCpf } from '@utils'
+import {
+  capitalize,
+  findModelForCertificate,
+  maskCpf,
+  substituteCertificateTags
+} from '@utils'
 import { useRouter } from 'next/router'
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -77,106 +82,30 @@ interface IModel {
 
 const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL || 'http://localhost:4001'
 
-const formatDateRange = (startDate: Date | string, endDate: Date | string) => {
-  const start = new Date(startDate)
-  const end = new Date(endDate)
-  const options: Intl.DateTimeFormatOptions = {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }
-
-  return `${start.toLocaleDateString(
-    'pt-BR',
-    options
-  )} a ${end.toLocaleDateString('pt-BR', options)}`
-}
-
 const substituteCertificateText = (
   html: string,
   event: ITipoCertificado,
-  certificate: ICertificate,
-  generationData: { tipoAtividade: string; funcao: string }
-) => {
-  if (!html) return ''
-
-  return html
-    .replace(/\[participante_nome\]/g, certificate.participant?.name || '')
-    .replace(/\[evento_nome\]/g, event?.name || '')
-    .replace(/\[evento_sigla\]/g, event?.initials || '')
-    .replace(/\[evento_edicao\]/g, event?.edition || '')
-    .replace(
-      /\[participacao_periodo\]/g,
-      formatDateRange(certificate.start_date, certificate.end_date)
-    )
-    .replace(
-      /\[participacao_carga_horaria\]/g,
-      `${certificate.workload || ''} horas`
-    )
-    .replace(
-      /\[participacao_ordem_autoria\]/g,
-      certificate.authorship_order || ''
-    )
-    .replace(
-      /\[participacao_texto_adicional\]/g,
-      certificate.additional_field || ''
-    )
-    .replace(/\[tipo_atividade\]/g, generationData.tipoAtividade)
-    .replace(/\[tipo_funcao\]/g, generationData.funcao)
-    .replace(/\[criterioVisualizado\]/g, generationData.funcao)
-}
-
-const buildCertificateHtml = (
-  model: IModel,
-  event: ITipoCertificado,
-  certificate: ICertificate,
-  generationData: { tipoAtividade: string; funcao: string }
-) => {
-  const pages = model.pages || []
-
-  return `<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <title>${model.name} - ${certificate.participant?.name || ''}</title>
-    <style>
-      @page { size: A4 landscape; margin: 0; }
-      * { box-sizing: border-box; }
-      body { margin: 0; color: #1f2933; font-family: Georgia, "Times New Roman", serif; }
-      .page { width: 297mm; height: 210mm; position: relative; overflow: hidden; page-break-after: always; }
-      .background { height: 100%; width: 100%; object-fit: cover; position: absolute; inset: 0; }
-      .content { align-items: center; display: flex; height: 100%; justify-content: center; padding: 15mm; position: relative; text-align: center; z-index: 1; }
-      .content > div { width: 100%; }
-      .validation { bottom: 8mm; font-family: Arial, sans-serif; font-size: 9px; left: 0; position: absolute; right: 0; text-align: center; z-index: 2; }
-      @media print { .page { page-break-after: always; } }
-    </style>
-  </head>
-  <body>
-    ${pages
-      .map(page => {
-        const image = page.image ? `${storageUrl}/upload/${page.image}` : ''
-        const text = substituteCertificateText(
-          page.text,
-          event,
-          certificate,
-          generationData
-        )
-
-        return `<section class="page">
-      ${image ? `<img class="background" src="${image}" alt="" />` : ''}
-      <div class="content"><div>${text}</div></div>
-      ${
-        page.type === 'frente'
-          ? `<div class="validation">Código: <strong>${certificate.key}</strong></div>`
-          : ''
-      }
-    </section>`
-      })
-      .join('')}
-  </body>
-</html>`
-}
+  certificate: ICertificate
+): string =>
+  substituteCertificateTags(html, {
+    participantName: certificate.participant?.name,
+    participantCpf: certificate.participant?.personal_data?.cpf,
+    eventName: event?.name,
+    eventInitials: event?.initials,
+    eventEdition: event?.edition,
+    eventLocal: event?.local,
+    eventYear: event?.year,
+    eventStartDate: event?.start_date,
+    eventEndDate: event?.end_date,
+    activityName: certificate.activity?.name,
+    activityTypeName: certificate.activity?.type?.name,
+    functionName: certificate.function?.name,
+    workload: certificate.workload,
+    startDate: certificate.start_date,
+    endDate: certificate.end_date,
+    authorshipOrder: certificate.authorship_order,
+    additionalField: certificate.additional_field
+  })
 
 export const CertificateList: React.FC<Props> = ({ event, openAccordion }) => {
   const router = useRouter()
@@ -333,19 +262,11 @@ export const CertificateList: React.FC<Props> = ({ event, openAccordion }) => {
           return
         }
 
-        const tipoAtividade = certificate.activity?.type?.name || ''
-        const criterioVisualizado = certificate.function?.name || ''
-
         const pages = (selectedModel.pages || []).map(page => ({
           backgroundImageUrl: page.image
             ? `${storageUrl}/upload/${page.image}`
             : undefined,
-          contentHtml: substituteCertificateText(
-            page.text,
-            event,
-            certificate,
-            { tipoAtividade, funcao: criterioVisualizado }
-          ),
+          contentHtml: substituteCertificateText(page.text, event, certificate),
           validationCode: certificate.key,
           layout: page.layout,
         }))

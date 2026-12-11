@@ -354,7 +354,13 @@ export const Certificates: React.FC<Props> = ({
     filteredGroups.flatMap(g => g.events).find(e => e.id === openEventId) ??
     null
 
-  const participantName = participant?.certificateName || ''
+  const certificateParticipant = useMemo(
+    () => ({
+      name: participant?.certificateName || '',
+      cpf: participant?.cpf
+    }),
+    [participant]
+  )
 
   const markDownloaded = useCallback((ids: string[]) => {
     setDownloadedCerts(prev => {
@@ -380,7 +386,7 @@ export const Certificates: React.FC<Props> = ({
         true
       )
       try {
-        await downloadCertificate(cert.raw, participantName, token)
+        await downloadCertificate(cert.raw, certificateParticipant, token)
         markDownloaded([cert.id])
         showToast({
           kind: 'success',
@@ -401,7 +407,7 @@ export const Certificates: React.FC<Props> = ({
         setBusy(null)
       }
     },
-    [busy, markDownloaded, onUnauthorized, participantName, showToast, token]
+    [busy, markDownloaded, onUnauthorized, certificateParticipant, showToast, token]
   )
 
   const handleDownloadMany = useCallback(
@@ -411,7 +417,7 @@ export const Certificates: React.FC<Props> = ({
       try {
         const { ok, failed } = await downloadCertificatesZip(
           items.map(c => c.raw),
-          participantName,
+          certificateParticipant,
           token,
           zipName,
           (done, total) =>
@@ -455,7 +461,7 @@ export const Certificates: React.FC<Props> = ({
         setBusy(null)
       }
     },
-    [busy, markDownloaded, onUnauthorized, participantName, showToast, token]
+    [busy, markDownloaded, onUnauthorized, certificateParticipant, showToast, token]
   )
 
   const handleDownloadEvent = useCallback(

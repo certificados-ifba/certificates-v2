@@ -5,7 +5,12 @@ import {
 } from '@components'
 import { api } from '@services'
 import { generateCertificatePdf } from '@services/pdf'
-import { getModelRows, IModelRow, isDownloadedForModel } from '@utils'
+import {
+  getModelRows,
+  IModelRow,
+  isDownloadedForModel,
+  substituteCertificateTags
+} from '@utils'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FiAlertCircle, FiAward, FiCheckCircle, FiDownload, FiSearch, FiUser, FiX } from 'react-icons/fi'
@@ -64,16 +69,6 @@ interface Props {
 
 const STORAGE_URL = process.env.NEXT_PUBLIC_STORAGE_URL || 'http://localhost:4001'
 
-const formatDateRange = (start: string, end: string): string => {
-  const s = new Date(start)
-  const e = new Date(end)
-  const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }
-  if (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth()) {
-    return `${s.toLocaleDateString('pt-BR', { day: '2-digit', timeZone: 'UTC' })} a ${e.toLocaleDateString('pt-BR', opts)}`
-  }
-  return `${s.toLocaleDateString('pt-BR', opts)} a ${e.toLocaleDateString('pt-BR', opts)}`
-}
-
 const apiModelToCertificate = (model: IApiModel): IProcessedCertificate => {
   const frontPage = model.pages.find(p => p.type === 'frente')
   const versePage = model.pages.find(p => p.type === 'verso')
@@ -98,6 +93,7 @@ interface IParticipant {
   id: string
   certificateId: string
   name: string
+  cpf?: string
   activityName: string
   activityTypeName: string
   functionName: string
@@ -112,28 +108,27 @@ interface IParticipant {
 const substituteCertificateText = (
   html: string,
   event: any,
-  participant: IParticipant,
-  generationData: { tipoAtividade: string; funcao: string }
-): string => {
-  if (!html) return ''
-  return html
-    .replace(/\[participante_nome\]/g, participant.name || '')
-    .replace(/\[evento_nome\]/g, event?.name || '')
-    .replace(/\[evento_sigla\]/g, event?.initials || '')
-    .replace(/\[evento_edicao\]/g, event?.edition || '')
-    .replace(
-      /\[participacao_periodo\]/g,
-      participant.start_date && participant.end_date
-        ? formatDateRange(participant.start_date, participant.end_date)
-        : ''
-    )
-    .replace(/\[participacao_carga_horaria\]/g, `${participant.workload || ''} horas`)
-    .replace(/\[participacao_ordem_autoria\]/g, participant.authorship_order || '')
-    .replace(/\[participacao_texto_adicional\]/g, participant.additional_field || '')
-    .replace(/\[tipo_atividade\]/g, generationData.tipoAtividade)
-    .replace(/\[tipo_funcao\]/g, generationData.funcao)
-    .replace(/\[criterioVisualizado\]/g, generationData.funcao)
-}
+  participant: IParticipant
+): string =>
+  substituteCertificateTags(html, {
+    participantName: participant.name,
+    participantCpf: participant.cpf,
+    eventName: event?.name,
+    eventInitials: event?.initials,
+    eventEdition: event?.edition,
+    eventLocal: event?.local,
+    eventYear: event?.year,
+    eventStartDate: event?.start_date,
+    eventEndDate: event?.end_date,
+    activityName: participant.activityName,
+    activityTypeName: participant.activityTypeName,
+    functionName: participant.functionName,
+    workload: participant.workload,
+    startDate: participant.start_date,
+    endDate: participant.end_date,
+    authorshipOrder: participant.authorship_order,
+    additionalField: participant.additional_field
+  })
 
 export const EventCertificate: React.FC<Props> = ({ event }) => {
   const [certificateList, setCertificateList] = useState<IProcessedCertificate[]>([])
@@ -214,6 +209,7 @@ export const EventCertificate: React.FC<Props> = ({ event }) => {
           id: c.participant.id,
           certificateId: c.id,
           name: c.participant.name,
+          cpf: c.participant.personal_data?.cpf,
           activityName: c.activity?.name || '',
           activityTypeName: c.activity?.type?.name || '',
           functionName: c.function?.name || '',
@@ -245,14 +241,9 @@ export const EventCertificate: React.FC<Props> = ({ event }) => {
     if (!certificateSelected || !event) return
     setDownloadingParticipantId(participant.id)
     try {
-      const generationData = {
-        tipoAtividade: participant.activityTypeName,
-        funcao: participant.functionName
-      }
-
       const pages = (certificateSelected.pages || []).map(page => ({
         backgroundImageUrl: page.image ? `${STORAGE_URL}/upload/${page.image}` : undefined,
-        contentHtml: substituteCertificateText(page.text, event, participant, generationData),
+        contentHtml: substituteCertificateText(page.text, event, participant),
         validationCode: participant.key,
         layout: page.layout
       }))
